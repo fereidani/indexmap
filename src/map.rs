@@ -1970,8 +1970,19 @@ where
             return false;
         }
 
-        self.iter()
-            .all(|(key, value)| other.get(key).map_or(false, |v| *value == *v))
+        // Compare the shared prefix in order. Only the remaining keys need hashing.
+        let entries = self.as_entries();
+        for (i, (a, b)) in entries.iter().zip(other.as_entries()).enumerate() {
+            if !a.key.eq(&b.key) {
+                return entries[i..]
+                    .iter()
+                    .all(|e| other.get(&e.key).is_some_and(|v| e.value == *v));
+            }
+            if !a.value.eq(&b.value) {
+                return false;
+            }
+        }
+        true
     }
 }
 

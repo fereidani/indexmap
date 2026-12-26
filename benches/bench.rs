@@ -465,6 +465,20 @@ fn lookup_indexmap_100_000_single(b: &mut Bencher) {
     });
 }
 
+#[bench]
+fn eq_indexmap_100_000_same_order(b: &mut Bencher) {
+    let map = &*IMAP_100K;
+    let other: IndexMap<_, _> = map.iter().map(|(&k, &v)| (k, v)).collect();
+    b.iter(|| black_box(map) == black_box(&other));
+}
+
+#[bench]
+fn eq_indexmap_100_000_reversed(b: &mut Bencher) {
+    let map = &*IMAP_100K;
+    let other: IndexMap<_, _> = map.iter().rev().map(|(&k, &v)| (k, v)).collect();
+    b.iter(|| black_box(map) == black_box(&other));
+}
+
 const GROW_SIZE: usize = 100_000;
 type GrowKey = u32;
 

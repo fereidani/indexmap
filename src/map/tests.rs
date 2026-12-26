@@ -325,6 +325,39 @@ fn partial_eq_and_eq() {
 }
 
 #[test]
+fn eq_shared_prefix() {
+    #[derive(Default)]
+    struct CountHashes(core::cell::Cell<usize>);
+
+    impl BuildHasher for CountHashes {
+        type Hasher = std::hash::DefaultHasher;
+
+        fn build_hasher(&self) -> Self::Hasher {
+            self.0.set(self.0.get() + 1);
+            Self::Hasher::new()
+        }
+    }
+
+    let a = IndexMap::from([(1, "a"), (2, "b"), (3, "c"), (4, "d")]);
+    let mut b: IndexMap<_, String, CountHashes> = a.iter().map(|(&k, &v)| (k, v.into())).collect();
+
+    b.hasher().0.set(0);
+    assert_eq!(a, b);
+    assert_eq!(b.hasher().0.get(), 0);
+
+    b.swap_indices(2, 3);
+    assert_eq!(a, b);
+    assert_eq!(b.hasher().0.get(), 2);
+
+    // Check values both at the first key mismatch and in the matching prefix.
+    b[&3] = "changed".into();
+    assert_ne!(a, b);
+    b[&3] = "c".into();
+    b[&1] = "changed".into();
+    assert_ne!(a, b);
+}
+
+#[test]
 fn extend() {
     let mut map = IndexMap::new();
     map.extend([(&1, &2), (&3, &4)]);
